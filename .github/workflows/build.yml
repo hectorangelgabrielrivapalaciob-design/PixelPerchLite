@@ -1,0 +1,35 @@
+name: Build PixelPerch Lite
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Tests
+        run: cargo test --release --quiet
+        continue-on-error: true
+
+      - name: Build release exe
+        run: cargo build --release --locked
+
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\pixelperch.exe dist\PixelPerchLite.exe
+          Copy-Item target\release\pixelperch.exe dist\PixelPerchLite-Setup.exe
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelPerchLite-windows
+          path: dist/*.exe

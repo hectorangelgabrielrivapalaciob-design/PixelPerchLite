@@ -23,7 +23,7 @@ use crate::ui::brand::Brands;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
-const ART: f32 = 88.0;
+const ART: f32 = 68.0;
 const ART_RADIUS: f32 = 16.0;
 /// Decoded art size (px); big enough for the panel at 200 % scaling.
 const ART_DECODE_PX: u32 = 192;
@@ -197,29 +197,18 @@ fn chip(p: &mut Painter, x: f32, y: f32, label: &str, fg: Rgba, bg: Rgba) -> f32
     w
 }
 
-/// Title, artist (in the accent colour), then the app it plays in and,
-/// while paused, a "Paused" label.
+/// Lite: title and artist, centred under the cover. The artist (or, with
+/// none, the app it plays in) takes the song's colour, dimmer while paused.
 fn draw_titles(p: &mut Painter, r: RectF, s: &MediaSnapshot, accent: Rgba, playing: bool) {
     let theme = p.theme.clone();
-    let mid = r.y + r.h / 2.0;
-    let title = TextStyle { size: 18.0, weight: 700, color: theme.text, ..TextStyle::default() };
+    let title = TextStyle { size: 17.0, weight: 700, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let name = if s.title.is_empty() { tr("Unknown title") } else { s.title.as_str() };
-    p.text(name, RectF { y: mid - 32.0, h: 26.0, ..r }, &title);
-    let artist = TextStyle { size: 13.5, weight: 600, color: accent, ..TextStyle::default() };
+    p.text(name, RectF { h: 24.0, ..r }, &title);
+    let c = if playing { accent } else { Rgba(accent.0, accent.1, accent.2, 0xB0) };
+    let artist = TextStyle { size: 13.0, weight: 600, color: c, align: Align::Center, ..TextStyle::default() };
     let app = app_name(&s.app_id);
-    // Browsers often send no artist: where it plays goes in its place, once.
-    let (second, app_chip) = if s.artist.is_empty() { (app.as_str(), None) } else { (s.artist.as_str(), Some(app.as_str())) };
-    p.text(second, RectF { y: mid - 5.0, h: 20.0, ..r }, &artist);
-    let Rgba(red, green, blue, _) = theme.text;
-    let faint = Rgba(red, green, blue, 0x16);
-    let mut x = r.x;
-    if let Some(app) = app_chip.filter(|a| !a.is_empty()) {
-        x += chip(p, x, mid + 19.0, app, theme.subtext, faint) + 6.0;
-    }
-    if !playing {
-        let Rgba(ar, ag, ab, _) = accent;
-        chip(p, x, mid + 19.0, tr("Paused"), accent, Rgba(ar, ag, ab, 0x26));
-    }
+    let second = if s.artist.is_empty() { app.as_str() } else { s.artist.as_str() };
+    p.text(second, RectF { y: r.y + 24.0, h: 20.0, ..r }, &artist);
 }
 
 /// Previous, play/pause (a filled circle in the accent) and next, at the
@@ -272,11 +261,9 @@ fn draw_seek(p: &mut Painter, r: RectF, frac: f32, phase: Option<f32>, accent: R
     let (x0, x1, y) = (r.x + 1.5, r.x + r.w - 1.5, r.y);
     let thumb = x0 + (x1 - x0) * frac.clamp(0.0, 1.0);
     if thumb - 6.0 > x0 {
-        let (amp, ph) = phase.map_or((0.0, 0.0), |ph| (WAVE_AMP, ph));
-        let pts = crate::ui::curves::wave_points(x0, thumb - 6.0, y, amp, WAVE_LEN, ph, 10.0);
-        // Paused, the played part rests a little dimmer.
+        // Lite: a straight line, not a wave. Paused, it rests a little dimmer.
         let c = if phase.is_some() { accent } else { Rgba(accent.0, accent.1, accent.2, 0xA0) };
-        p.stroke(&pts, 3.0, c);
+        p.stroke(&[v(x0, y), v(thumb - 6.0, y)], 3.0, c);
     }
     if thumb + 6.0 < x1 {
         p.stroke(&[v(thumb + 6.0, y), v(x1, y)], 3.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x2E));
@@ -532,16 +519,24 @@ impl Panel for MusicPanel {
         let lyric = self.lyric_pair(&s, pos);
         let note = lyric_note(self.lyrics_on, self.lines_for(&key));
         self.shown_pos = Some((key, pos));
-        let block = ART + SEEK_GAP + 26.0 + if lyric.is_some() || note.is_some() { LYRIC_H } else { 0.0 };
+        // Lite: one centred column: cover, title, seek line, then the buttons,
+        // with the volume at the right.
+        let block = ART + 64.0 + 50.0 + BUTTON_R + if lyric.is_some() || note.is_some() { LYRIC_H } else { 0.0 };
         let top = (area.y + (area.h - block) / 2.0).max(area.y).round();
-        let (art, text, ctl) = row_boxes(area, top);
+        let cx = area.x + area.w / 2.0;
+        let art = RectF { x: cx - ART / 2.0, y: top, w: ART, h: ART };
+        let seek_y = art.y + ART + 64.0;
+        let row_cy = seek_y + 50.0;
+        let ctl = RectF { x: cx + PLAY_FROM_RIGHT - CONTROLS_W, y: row_cy - CONTROLS_CY, w: CONTROLS_W, h: 2.0 * CONTROLS_CY };
+        let text = RectF { x: area.x + 40.0, y: art.y + ART + 4.0, w: area.w - 80.0, h: 46.0 };
+        let (sx0, sw) = (area.x + 56.0, area.w - 112.0);
         let phase = s.playing.then(|| wave_phase(now));
         backdrop_bars(p, RectF { x: area.x - 12.0, y: area.y, w: area.w + 24.0, h: area.h + 12.0 }, phase, accent);
         self.draw_art(p, art, accent, phase);
         draw_titles(p, text, &s, accent, s.playing);
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         draw_controls(p, ctl, s.playing, accent, glow, hits);
-        self.draw_volume(p, ctl, accent, hits);
+        self.draw_volume(p, RectF { x: area.x + area.w - 150.0, y: row_cy - 30.0, w: 150.0, h: 40.0 }, accent, hits);
 
         let duration = s.duration_ms;
         let frac = match (self.drag, duration) {
@@ -549,31 +544,30 @@ impl Panel for MusicPanel {
             (None, 0) => 0.0,
             (None, d) => pos as f32 / d as f32,
         };
-        let seek_y = art.y + ART + SEEK_GAP;
-        draw_seek(p, RectF { x: area.x, y: seek_y, w: area.w, h: 0.0 }, frac, phase, accent);
+        draw_seek(p, RectF { x: sx0, y: seek_y, w: sw, h: 0.0 }, frac, phase, accent);
         if duration > 0 {
             hits.push(HitRegion {
-                rect: RectF { x: area.x, y: seek_y - 12.0, w: area.w, h: 24.0 },
+                rect: RectF { x: sx0, y: seek_y - 12.0, w: sw, h: 24.0 },
                 action: Action::Music(MusicAction::Seek(0.0)),
                 drag: true,
             });
         }
         let shown_ms = (frac.clamp(0.0, 1.0) as f64 * duration as f64) as u64;
-        let times = RectF { x: area.x, y: seek_y + 9.0, w: area.w, h: 18.0 };
+        let times = RectF { x: sx0, y: seek_y + 8.0, w: sw, h: 16.0 };
         let mono = TextStyle { size: 12.5, weight: 600, color: theme.subtext, mono: true, ..TextStyle::default() };
         p.text(&fmt_time(shown_ms), times, &mono);
         let rem = format!("-{}", fmt_time(left_ms(duration, shown_ms)));
         p.text(&rem, times, &TextStyle { align: Align::Right, ..mono });
 
         if let Some((cur, next)) = lyric {
-            let y = times.y + 24.0;
+            let y = row_cy + 30.0;
             let st = TextStyle { size: 14.0, weight: 700, color: theme.text, align: Align::Center, ..TextStyle::default() };
             p.text(&cur, RectF { x: area.x, y, w: area.w, h: 20.0 }, &st);
             let nx = TextStyle { size: 12.0, weight: 400, color: theme.subtext, ..st };
             p.text(&next, RectF { x: area.x, y: y + 20.0, w: area.w, h: 18.0 }, &nx);
         } else if let Some(n) = note {
             let st = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
-            p.text(tr(n), RectF { x: area.x, y: times.y + 32.0, w: area.w, h: 18.0 }, &st);
+            p.text(tr(n), RectF { x: area.x, y: row_cy + 30.0, w: area.w, h: 18.0 }, &st);
         }
     }
 

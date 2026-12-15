@@ -921,11 +921,10 @@ impl App {
                     }
                 }
             }
-            // Lite: a soft white light along the island's edge, brightest at the top.
-            if size != SizeClass::Slim {
-                let rad = (full.h / 2.0).min(20.0);
-                p.sheen(RectF { x: full.x, y: full.y, w: full.w, h: full.h.min(16.0) }, rad, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xFF), 0x30);
-                p.round_rect_stroke(full, rad, 1.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x4A));
+            // Lite: a white line along the top edge, corner to corner, while the island is open.
+            if size == SizeClass::Expanded {
+                p.round_rect(RectF { x: 0.0, y: 0.0, w: cw, h: 1.5 }, 0.75, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xE6));
+                p.sheen(RectF { x: 0.0, y: 0.0, w: cw, h: 10.0 }, 0.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xFF), 0x28);
             }
         });
         if let Err(e) = res {

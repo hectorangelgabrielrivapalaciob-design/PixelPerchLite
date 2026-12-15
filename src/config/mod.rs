@@ -167,11 +167,11 @@ impl Default for IslandCfg {
     fn default() -> Self {
         Self {
             shape: Shape::Hanging,
-            collapsed_w: 240.0,
-            collapsed_h: 38.0,
-            expanded_w: 640.0,
-            expanded_h: 300.0,
-            radius_collapsed: 19.0,
+            collapsed_w: 300.0,
+            collapsed_h: 46.0,
+            expanded_w: 720.0,
+            expanded_h: 340.0,
+            radius_collapsed: 22.0,
             radius_expanded: 28.0,
             top_offset: 8.0,
             collapse_delay_ms: 350,
@@ -200,8 +200,9 @@ pub struct Theme {
 }
 
 const ACCENT: Rgba = Rgba(0x2B, 0xE4, 0xEA, 0xFF);
-const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
-const WHITE_DIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x99);
+/// Lite: the text is neon green instead of white.
+const WHITE: Rgba = Rgba(0x3D, 0xFF, 0x8F, 0xFF);
+const WHITE_DIM: Rgba = Rgba(0x3D, 0xFF, 0x8F, 0xA6);
 const INK: Rgba = Rgba(0x1C, 0x1C, 0x1E, 0xFF);
 const INK_DIM: Rgba = Rgba(0x1C, 0x1C, 0x1E, 0x99);
 
@@ -304,7 +305,7 @@ impl Default for PopupsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
@@ -317,6 +318,13 @@ pub struct MusicCfg {
     pub player: String,
     /// The buttons under the record show only the app icons, no names.
     pub icons_only: bool,
+}
+
+impl Default for MusicCfg {
+    /// Lite: the island takes on the song's colour from the start.
+    fn default() -> Self {
+        Self { lyrics: false, tint: true, player: String::new(), icons_only: false }
+    }
 }
 
 /// The AI tab (#27): which of the well-known assistants it shows, and the
@@ -962,8 +970,8 @@ mod tests {
     }
 
     #[test]
-    fn the_music_colour_on_the_island_is_off_until_chosen() {
-        assert!(!MusicCfg::default().tint);
+    fn the_music_colour_on_the_island_is_on_in_lite() {
+        assert!(MusicCfg::default().tint);
         assert!(parse("[music]
 tint = true
 ").unwrap().music.tint);
@@ -1052,7 +1060,7 @@ speed = \"quick\"
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
-        assert_eq!(c.island.collapsed_w, 240.0);
+        assert_eq!(c.island.collapsed_w, 300.0);
         assert_eq!(c.island.shape, Shape::Hanging);
     }
 

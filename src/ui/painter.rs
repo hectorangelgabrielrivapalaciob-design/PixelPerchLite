@@ -135,9 +135,11 @@ impl Painter<'_> {
         if let Some(f) = self.cache.formats.borrow().get(&key) {
             return Some(f.clone());
         }
+        // Windows 10 has no Variable or Fluent fonts: its own ones draw the same glyphs.
+        let old = crate::lite::windows_build() < crate::lite::WINDOWS_11;
         let family = match fam {
-            Family::Text => w!("Segoe UI Variable Text"),
-            Family::Icon => w!("Segoe Fluent Icons"),
+            Family::Text => if old { w!("Segoe UI") } else { w!("Segoe UI Variable Text") },
+            Family::Icon => if old { w!("Segoe MDL2 Assets") } else { w!("Segoe Fluent Icons") },
             Family::Mono => w!("Consolas"),
         };
         unsafe {

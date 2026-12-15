@@ -921,6 +921,12 @@ impl App {
                     }
                 }
             }
+            // Lite: a soft white light along the island's edge, brightest at the top.
+            if size != SizeClass::Slim {
+                let rad = (full.h / 2.0).min(20.0);
+                p.sheen(RectF { x: full.x, y: full.y, w: full.w, h: full.h.min(16.0) }, rad, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xFF), 0x30);
+                p.round_rect_stroke(full, rad, 1.0, crate::config::Rgba(0xFF, 0xFF, 0xFF, 0x4A));
+            }
         });
         if let Err(e) = res {
             log::debug(&format!("redraw failed: {e}"));

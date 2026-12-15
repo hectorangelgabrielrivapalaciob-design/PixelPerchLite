@@ -153,6 +153,26 @@ fn row_boxes(area: RectF, top: f32) -> (RectF, RectF, RectF) {
     (art, RectF { x: tx, y: top, w: first_button - TEXT_GAP - tx, h: ART }, ctl)
 }
 
+/// Lite: soft translucent bars rising and falling across the whole panel,
+/// behind everything, to the music's beat (low and still while paused).
+fn backdrop_bars(p: &mut Painter, area: RectF, phase: Option<f32>, accent: Rgba) {
+    const W: f32 = 5.0;
+    const GAP: f32 = 4.0;
+    let n = ((area.w + GAP) / (W + GAP)).floor().max(1.0) as usize;
+    let used = n as f32 * (W + GAP) - GAP;
+    let x0 = area.x + (area.w - used) / 2.0;
+    for i in 0..n {
+        let t = i as f32;
+        let k = match phase {
+            Some(ph) => 0.5 + 0.5 * ((ph * 2.0 + t * 0.55).sin() * 0.6 + (ph * 3.0 + t * 1.3 + 1.7).sin() * 0.4),
+            None => 0.1,
+        };
+        let h = area.h * (0.1 + 0.6 * k);
+        let r = RectF { x: x0 + t * (W + GAP), y: area.y + area.h - h, w: W, h };
+        p.round_rect(r, W / 2.0, Rgba(accent.0, accent.1, accent.2, 0x3C));
+    }
+}
+
 /// The three bars on the art's badge (heights, 0.25 to 1): moving with the
 /// wave's `phase` while playing, low and still while paused.
 fn eq_bars(phase: Option<f32>) -> [f32; 3] {
@@ -516,6 +536,7 @@ impl Panel for MusicPanel {
         let top = (area.y + (area.h - block) / 2.0).max(area.y).round();
         let (art, text, ctl) = row_boxes(area, top);
         let phase = s.playing.then(|| wave_phase(now));
+        backdrop_bars(p, RectF { x: area.x - 12.0, y: area.y, w: area.w + 24.0, h: area.h + 12.0 }, phase, accent);
         self.draw_art(p, art, accent, phase);
         draw_titles(p, text, &s, accent, s.playing);
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));

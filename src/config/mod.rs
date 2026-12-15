@@ -167,11 +167,11 @@ impl Default for IslandCfg {
     fn default() -> Self {
         Self {
             shape: Shape::Hanging,
-            collapsed_w: 200.0,
-            collapsed_h: 34.0,
-            expanded_w: 560.0,
-            expanded_h: 260.0,
-            radius_collapsed: 17.0,
+            collapsed_w: 240.0,
+            collapsed_h: 38.0,
+            expanded_w: 640.0,
+            expanded_h: 300.0,
+            radius_collapsed: 19.0,
             radius_expanded: 28.0,
             top_offset: 8.0,
             collapse_delay_ms: 350,
@@ -1052,7 +1052,7 @@ speed = \"quick\"
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
-        assert_eq!(c.island.collapsed_w, 200.0);
+        assert_eq!(c.island.collapsed_w, 240.0);
         assert_eq!(c.island.shape, Shape::Hanging);
     }
 

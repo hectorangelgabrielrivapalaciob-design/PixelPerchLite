@@ -57,14 +57,14 @@ pub fn draw_update(p: &mut Painter, full: RectF, tabs: usize, hits: &mut Vec<Hit
 pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, hits: &mut Vec<HitRegion>) -> RectF {
     let (mut x, step) = row(full, order.len());
     let y = full.y + (TAB_ROW_HEIGHT - TAB_SIZE) / 2.0 + 4.0;
-    let theme = p.theme.clone();
     for &id in order {
         let r = RectF { x, y, w: step, h: TAB_SIZE };
         let selected = id == active;
-        let color = if selected { theme.text } else { theme.subtext };
+        // Lite: translucent green icons.
+        let color = if selected { Rgba(0x3D, 0xFF, 0x8F, 0xF0) } else { Rgba(0x3D, 0xFF, 0x8F, 0x96) };
         p.icon(id.glyph(), RectF { h: TAB_SIZE - 6.0, ..r }, 15.0, color);
         if selected {
-            p.round_rect(RectF { x: r.x + step / 2.0 - 2.0, y: r.y + TAB_SIZE - 6.0, w: 4.0, h: 4.0 }, 1.0, theme.text);
+            p.round_rect(RectF { x: r.x + step / 2.0 - 2.0, y: r.y + TAB_SIZE - 6.0, w: 4.0, h: 4.0 }, 1.0, Rgba(0x3D, 0xFF, 0x8F, 0xF0));
         }
         hits.push(HitRegion { rect: r, action: Action::SelectTab(id), drag: false });
         x += step;

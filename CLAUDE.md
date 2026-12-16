@@ -150,6 +150,9 @@ Changes against the upstream, all small so merging stays easy:
 - The updater only runs when built with `PIXELPERCH_FEED` (`update::sync`):
   the upstream's releases are for Windows 11, and its key signs only those.
 - `general.updates` is off by default.
+- Lite look: the closed island is big (360x54, open 780x370), never shrinks for
+  maximized windows (`dodge = off`), and the resting pill uses the full closed size.
+  With music the time sits between the cover and the bars. No weather tile.
 - Nothing here was run on Windows by the author of these changes: build with
   GitHub Actions (`.github/workflows/build.yml`) and test on the PC.
 

@@ -86,8 +86,6 @@ impl SizeClass {
 const LEVEL_SIZE: (f32, f32) = (230.0, 38.0);
 const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
 /// The idle island's body, without shoulders.
-const IDLE_WIDTH: f32 = 176.0;
-const IDLE_HEIGHT: f32 = 36.0;
 /// What the song's title and artist add to the closed island.
 pub const MUSIC_TITLE_W: f32 = 150.0;
 /// Open and narrower than this, the tabs' contents would overlap.
@@ -100,7 +98,7 @@ pub const SLIM_H_MAX: f32 = 12.0;
 pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
     match size {
         SizeClass::Slim => (cfg.slim_w, cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
-        SizeClass::Idle => ((IDLE_WIDTH + 2.0 * shoulder_dip(cfg, size)).min(cfg.collapsed_w), IDLE_HEIGHT.min(cfg.collapsed_h)),
+        SizeClass::Idle => (cfg.collapsed_w, cfg.collapsed_h),
         SizeClass::Collapsed => (cfg.collapsed_w, cfg.collapsed_h),
         SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(cfg.expanded_w.max(OPEN_WIDTH_MIN)), cfg.collapsed_h),
         SizeClass::Level | SizeClass::Popup => {
@@ -247,8 +245,8 @@ mod tests {
     #[test]
     fn the_idle_island_is_never_larger_than_the_closed_one() {
         let floating = IslandCfg { shape: Shape::Floating, ..IslandCfg::default() };
-        assert_eq!(island_size_dip(&floating, SizeClass::Idle), (176.0, 36.0));
-        assert_eq!(island_size_dip(&IslandCfg::default(), SizeClass::Idle), (200.0, 36.0));
+        assert_eq!(island_size_dip(&floating, SizeClass::Idle), (360.0, 54.0));
+        assert_eq!(island_size_dip(&IslandCfg::default(), SizeClass::Idle), (360.0, 54.0));
         let small = IslandCfg { collapsed_w: 140.0, collapsed_h: 26.0, ..floating };
         assert_eq!(island_size_dip(&small, SizeClass::Idle), (140.0, 26.0));
     }

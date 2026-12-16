@@ -95,7 +95,7 @@ const DAILY_MS: u32 = 30 * 60_000;
 /// The idle island while a timer runs.
 const COUNTDOWN_MS: u32 = 1000;
 /// The idle island's text (DIP), and the gap between time and day.
-const IDLE_TEXT: f32 = 12.5;
+const IDLE_TEXT: f32 = 15.0;
 const IDLE_GAP: f32 = 8.0;
 /// Room kept at each end of the closed clock.
 const IDLE_PAD: f32 = 8.0;
@@ -104,9 +104,9 @@ const IDLE_MIN_SCALE: f32 = 0.82;
 /// Pointer travel (DIP) with the button down that turns a click into a drag.
 const DRAG_START_DIP: f32 = 6.0;
 /// Live activity on the closed island: art at the left, bars at the right (DIP).
-const LIVE_ART: f32 = 22.0;
+const LIVE_ART: f32 = 32.0;
 const LIVE_BARS_W: f32 = 19.5;
-const LIVE_BARS_H: f32 = 14.0;
+const LIVE_BARS_H: f32 = 20.0;
 const LIVE_PAD: f32 = 7.0;
 const WM_INPUT: u32 = 0x00FF;
 const WM_POWERBROADCAST: u32 = 0x0218;
@@ -907,6 +907,11 @@ impl App {
                         }
                         if size == SizeClass::Music {
                             draw_live_title(p, live_title_area(full), l, &theme);
+                        } else {
+                            // Lite: the time in the middle, between the cover and the bars.
+                            let time = clock::clock_text().0;
+                            let st = TextStyle { size: 15.0, weight: 700, color: theme.text, align: crate::ui::painter::Align::Center, ..TextStyle::default() };
+                            p.text(&time, live_title_area(full), &st);
                         }
                     }
                 }
@@ -943,7 +948,7 @@ impl App {
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_TICK);
             }
-            if self.size == SizeClass::Idle {
+            if self.size == SizeClass::Idle || (self.size == SizeClass::Collapsed && self.panels.iter().any(|p| p.live().is_some())) {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
             } else {

@@ -167,17 +167,17 @@ impl Default for IslandCfg {
     fn default() -> Self {
         Self {
             shape: Shape::Hanging,
-            collapsed_w: 300.0,
-            collapsed_h: 46.0,
-            expanded_w: 720.0,
-            expanded_h: 340.0,
+            collapsed_w: 360.0,
+            collapsed_h: 54.0,
+            expanded_w: 780.0,
+            expanded_h: 370.0,
             radius_collapsed: 22.0,
             radius_expanded: 28.0,
             top_offset: 8.0,
             collapse_delay_ms: 350,
             hover_delay_ms: 250,
             hide_in_fullscreen: true,
-            dodge: Dodge::Slim,
+            dodge: Dodge::Off,
             idle: Idle::Clock,
             slim_w: 120.0,
             slim_h: 6.0,
@@ -1062,7 +1062,7 @@ speed = \"quick\"
         assert_eq!(c.theme, "trabajo");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
-        assert_eq!(c.island.collapsed_w, 300.0);
+        assert_eq!(c.island.collapsed_w, 360.0);
         assert_eq!(c.island.shape, Shape::Hanging);
     }
 
@@ -1113,7 +1113,7 @@ speed = \"quick\"
     fn island_defaults_include_hover_dwell_and_slim_dodge() {
         let i = parse("").unwrap().island;
         assert_eq!(i.hover_delay_ms, 250);
-        assert_eq!(i.dodge, Dodge::Slim);
+        assert_eq!(i.dodge, Dodge::Off);
         assert_eq!((i.slim_w, i.slim_h), (120.0, 6.0));
         assert_eq!(parse("[island]
 dodge = \"off\"").unwrap().island.dodge, Dodge::Off);

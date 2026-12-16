@@ -126,7 +126,8 @@ impl WidgetsPanel {
     }
 
     fn ask(&mut self, ctx: &Ctx) {
-        if self.place.is_empty() || !stale(self.asked, self.trouble.is_some(), now_ms()) {
+        // Lite: the weather tile is gone, so nothing is asked of the network.
+        if true || self.place.is_empty() || !stale(self.asked, self.trouble.is_some(), now_ms()) {
             return;
         }
         self.asked = Some(now_ms());
@@ -234,13 +235,27 @@ impl WidgetsPanel {
         p.text("Accesos rapidos", RectF { h: 18.0, ..inner }, &style(12.5, 600, theme.text));
         let rows = QUICK.len() as f32;
         let top = inner.y + DRIVES_HEAD;
-        let h = ((inner.h - DRIVES_HEAD - 4.0 * (rows - 1.0)) / rows).clamp(14.0, 24.0);
+        let h = ((inner.h - DRIVES_HEAD - 4.0 * (rows - 1.0)) / rows).clamp(14.0, 40.0);
         for (i, (name, target)) in QUICK.into_iter().enumerate() {
             let b = RectF { x: inner.x, y: top + i as f32 * (h + 4.0), w: inner.w, h };
             p.round_rect(b, h / 2.0, faint(theme.text, BUTTON_ALPHA));
-            p.text(name, RectF { x: b.x + 10.0, w: b.w - 14.0, ..b }, &style(10.5, 600, theme.text));
+            p.text(name, RectF { x: b.x + 14.0, w: b.w - 20.0, ..b }, &style(13.0, 600, theme.text));
             hits.push(HitRegion { rect: b, action: Action::Widget(WidgetAction::Open(target)), drag: false });
         }
+    }
+
+    /// Lite: the time and the day, where the weather used to be.
+    fn draw_today(&self, p: &mut Painter, r: RectF) {
+        let theme = p.theme.clone();
+        p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
+        let inner = r.inset(PAD);
+        let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
+        let (time, _) = crate::taskbar::clock::clock_text();
+        let day = crate::taskbar::clock::day_text();
+        p.text("Hoy", RectF { h: 18.0, ..inner }, &mid(12.5, 600, theme.text));
+        let y = inner.y + (inner.h - 44.0) / 2.0 + 8.0;
+        p.text(&time, RectF { y, h: 26.0, ..inner }, &mid(21.0, 700, theme.accent));
+        p.text(&day, RectF { y: y + 27.0, h: 16.0, ..inner }, &mid(11.0, 400, theme.subtext));
     }
 
     fn draw_timer(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -327,9 +342,10 @@ impl Panel for WidgetsPanel {
         let drives = RectF { h: half, ..column };
         let quick = RectF { y: column.y + half + GAP, h: (area.h - half - GAP).max(0.0), ..column };
         let timer = RectF { x: column.x + DRIVES_W + GAP, w: TIMER_W, ..area };
-        self.draw_weather(p, weather, hits);
+        // Lite: no weather; quick access takes its big tile, today takes the small one.
+        self.draw_quick(p, weather, hits);
         self.draw_drives(p, drives);
-        self.draw_quick(p, quick, hits);
+        self.draw_today(p, quick);
         self.draw_timer(p, timer, hits);
     }
 

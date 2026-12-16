@@ -449,6 +449,75 @@ pub fn choose(tx: EventSender, pick: Pick, size: (u32, u32)) {
     });
 }
 
+/// Lite: a picture from a file, put up on every screen.
+fn put_file(path: &str) -> Result<(), String> {
+    let src = Path::new(path);
+    // The user's own wallpaper is kept first, so "Yours" can bring it back.
+    let slots = desk_now();
+    let kept = read_kept()?;
+    let _ = keep_yours(&slots, &kept);
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let file = dir().join(format!("mine-{stamp}.{}", copy_ext(src)));
+    std::fs::copy(src, &file).map_err(|_| k!("Couldn't save the picture").to_string())?;
+    desk::set_all(&file.to_string_lossy()).map_err(|_| NOT_SET.to_string())?;
+    settled(|s| all_show(s, &file), desk_now, SETTLE).then_some(()).ok_or(NOT_SET.into())
+}
+
+/// Lite: Windows' own dialog for a picture, in the "fondos" folder next to the
+/// program when there is one.
+fn pick_picture() -> Option<String> {
+    use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree};
+    use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
+    use windows::Win32::UI::Shell::{FOS_FORCEFILESYSTEM, FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH};
+    use windows::core::{HSTRING, w};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let go = || -> windows::core::Result<String> {
+            let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+            dialog.SetOptions(dialog.GetOptions()? | FOS_FORCEFILESYSTEM)?;
+            dialog.SetTitle(w!("Elige una imagen para tu fondo"))?;
+            dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("Imagenes"), pszSpec: w!("*.jpg;*.jpeg;*.png;*.bmp") }])?;
+            let folder = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("fondos"))).filter(|d| d.is_dir());
+            if let Some(folder) = folder {
+                let item: windows::core::Result<IShellItem> = SHCreateItemFromParsingName(&HSTRING::from(folder.as_path()), None);
+                if let Ok(item) = item {
+                    let _ = dialog.SetFolder(&item);
+                }
+            }
+            // Fails too when it is closed without a choice.
+            dialog.Show(None)?;
+            let p = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+            let s = p.to_string().unwrap_or_default();
+            CoTaskMemFree(Some(p.0 as *const _));
+            Ok(s)
+        };
+        go().ok().filter(|s| !s.is_empty())
+    }
+}
+
+/// Lite: "+ Imagen": shows the dialog on a thread of its own, then puts the
+/// picture up.
+pub fn add(tx: EventSender) {
+    static UP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if UP.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let spawned = std::thread::Builder::new().name("wallpaper-file".into()).spawn(move || {
+        if let Some(path) = pick_picture() {
+            let _one = JOB.lock().unwrap_or_else(|e| e.into_inner());
+            let done = put_file(&path);
+            if done.is_ok() {
+                after_change(&tx);
+            }
+            send(&tx, News::Changed(done));
+        }
+        UP.store(false, std::sync::atomic::Ordering::Relaxed);
+    });
+    if spawned.is_err() {
+        UP.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 /// Puts the section's picture of the day up if it hasn't been yet.
 pub fn daily(tx: EventSender, section: Section, size: (u32, u32)) {
     net::spawn("wallpaper", move || {

@@ -220,8 +220,8 @@ impl Default for Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 15] = [
-    "music", "search", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "apps", "bookmarks", "taskmgr", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 16] = [
+    "music", "search", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "apps", "tools", "bookmarks", "taskmgr", "screentime", "clipboard", "notifications", "controls",
 ];
 
 /// Which tabs there were when `panels` was written.
@@ -259,12 +259,14 @@ fn wallpaper_theme() -> Theme {
 }
 
 /// In the order Settings shows them.
-fn builtin_themes() -> [(&'static str, Theme); 11] {
+fn builtin_themes() -> [(&'static str, Theme); 12] {
     let solid = |tint| Theme { backdrop: Backdrop::Solid, tint, ..Theme::default() };
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
     [
         (WALLPAPER_THEME, wallpaper_theme()),
         ("glass", Theme::default()),
+        // Lite: cyberpunk for work: black glass, neon green text, red accent.
+        ("trabajo", Theme { backdrop: Backdrop::Glass, tint: Rgba(0x08, 0x04, 0x0A, 0xC4), text: Rgba(0x3D, 0xFF, 0x8F, 0xFF), subtext: Rgba(0x3D, 0xFF, 0x8F, 0xA6), accent: Rgba(0xFF, 0x2D, 0x55, 0xFF) }),
         // Glass in greys only: no colour at all.
         ("mono", Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: Rgba(0xE5, 0xE5, 0xEA, 0xFF), ..Theme::default() }),
         ("black", solid(Rgba(0x00, 0x00, 0x00, 0xFF))),
@@ -797,7 +799,7 @@ impl Default for Config {
         let mut c = Self {
             general: General::default(),
             island: IslandCfg::default(),
-            theme: "glass".into(),
+            theme: "trabajo".into(),
             themes: BTreeMap::new(),
             panels: PANELS.map(String::from).to_vec(),
             panels_version: 0,
@@ -1057,7 +1059,7 @@ speed = \"quick\"
     fn empty_text_gives_defaults() {
         let c = parse("").unwrap();
         assert_eq!(c.panels, PANELS);
-        assert_eq!(c.theme, "glass");
+        assert_eq!(c.theme, "trabajo");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
         assert_eq!(c.island.collapsed_w, 300.0);

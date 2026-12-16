@@ -8,7 +8,7 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use super::sources::{Picture, SECTIONS, Section};
 use crate::i18n::tr;
-use super::{News, Pick, choose, daily, look, screen_size};
+use super::{News, Pick, add, choose, daily, look, screen_size};
 use crate::calendar::dates::Day;
 use crate::config::{Rgba, Theme};
 use crate::events::AppEvent;
@@ -52,6 +52,8 @@ pub enum WallAction {
     Choose(Pick),
     ToggleDaily,
     Retry,
+    /// Lite: "+ Imagen", a picture from a file.
+    AddOwn,
 }
 
 /// What the tab knows of one section.
@@ -175,7 +177,14 @@ impl WallPanel {
     }
 
     /// The chips on the left, the section's switch on the right.
-    fn draw_head(&self, p: &mut Painter, r: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
+    fn draw_head(&self, p: &mut Painter, full: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
+        // Lite: a "+ Imagen" button at the far right; the rest keeps to its left.
+        const ADD_W: f32 = 76.0;
+        let button = RectF { x: full.x + full.w - ADD_W, y: full.y + (full.h - CHIP_H) / 2.0, w: ADD_W, h: CHIP_H };
+        p.round_rect(button, CHIP_H / 2.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x48));
+        p.text("+ Imagen", button, &TextStyle { size: CHIP_TEXT, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() });
+        hits.push(HitRegion { rect: button, action: Action::Wall(WallAction::AddOwn), drag: false });
+        let r = RectF { w: full.w - ADD_W - 8.0, ..full };
         let (sw, sh) = SWITCH;
         let on = self.daily == Some(self.section);
         let track = RectF { x: r.x + r.w - sw, y: r.y + (r.h - sh) / 2.0, w: sw, h: sh };
@@ -437,6 +446,7 @@ impl Panel for WallPanel {
                 }
             }
             WallAction::ToggleDaily => self.toggle_daily(ctx),
+            WallAction::AddOwn => add(ctx.tx.clone()),
             WallAction::Retry => {
                 self.shelf().looked = None;
                 self.trouble = None;

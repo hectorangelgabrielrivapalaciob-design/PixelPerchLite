@@ -52,7 +52,12 @@ pub enum WidgetAction {
     Start(u32),
     PauseOrGoOn,
     Stop,
+    /// Lite: opens a program or page of Windows.
+    Open(&'static str),
 }
+
+/// Lite: the quick access tile's buttons: name and what they open.
+const QUICK: [(&str, &str); 4] = [("Calculadora", "calc"), ("Bloc de notas", "notepad"), ("Captura de pantalla", "ms-screenclip:"), ("Explorador", "explorer")];
 
 #[derive(Default)]
 pub struct WidgetsPanel {
@@ -222,6 +227,22 @@ impl WidgetsPanel {
         }
     }
 
+    fn draw_quick(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
+        p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
+        let inner = r.inset(PAD);
+        p.text("Accesos rapidos", RectF { h: 18.0, ..inner }, &style(12.5, 600, theme.text));
+        let rows = QUICK.len() as f32;
+        let top = inner.y + DRIVES_HEAD;
+        let h = ((inner.h - DRIVES_HEAD - 4.0 * (rows - 1.0)) / rows).clamp(14.0, 24.0);
+        for (i, (name, target)) in QUICK.into_iter().enumerate() {
+            let b = RectF { x: inner.x, y: top + i as f32 * (h + 4.0), w: inner.w, h };
+            p.round_rect(b, h / 2.0, faint(theme.text, BUTTON_ALPHA));
+            p.text(name, RectF { x: b.x + 10.0, w: b.w - 14.0, ..b }, &style(10.5, 600, theme.text));
+            hits.push(HitRegion { rect: b, action: Action::Widget(WidgetAction::Open(target)), drag: false });
+        }
+    }
+
     fn draw_timer(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
@@ -300,10 +321,15 @@ impl Panel for WidgetsPanel {
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         let weather = RectF { w: area.w - DRIVES_W - TIMER_W - 2.0 * GAP, ..area };
-        let drives = RectF { x: weather.x + weather.w + GAP, w: DRIVES_W, ..area };
-        let timer = RectF { x: drives.x + DRIVES_W + GAP, w: TIMER_W, ..area };
+        let column = RectF { x: weather.x + weather.w + GAP, w: DRIVES_W, ..area };
+        // Lite: the drives above, quick access to a few programs below.
+        let half = ((area.h - GAP) / 2.0).max(60.0);
+        let drives = RectF { h: half, ..column };
+        let quick = RectF { y: column.y + half + GAP, h: (area.h - half - GAP).max(0.0), ..column };
+        let timer = RectF { x: column.x + DRIVES_W + GAP, w: TIMER_W, ..area };
         self.draw_weather(p, weather, hits);
         self.draw_drives(p, drives);
+        self.draw_quick(p, quick, hits);
         self.draw_timer(p, timer, hits);
     }
 
@@ -334,6 +360,7 @@ impl Panel for WidgetsPanel {
                 timer::wait(self.timer, ctx.tx.clone());
             }
             WidgetAction::Stop => self.timer = self.timer.stop(),
+            WidgetAction::Open(target) => crate::controls::system::open(target),
         }
         true
     }
